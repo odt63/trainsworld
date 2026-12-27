@@ -1,3 +1,4 @@
+import { PersonalSaves } from "./PersonalSaves";
 // T-677: the start menu. Every page load opens on it, unless a URL switch already says which game
 // (`choiceFromUrl`): New game (the new game sheet, T-728), then the saved games in this browser, the
 // most recent first, each a card as in the saves panel. Nothing heavy has started under it: main.ts
@@ -252,6 +253,7 @@ function Menu({ initial, listing, pick, settling }: { initial?: Listing; listing
         <button class="btn start-file" disabled={loadingSave("file")} onClick={load}>{t("startMenu.loadFile")}</button>
         <div class="start-top"><AccountButton kind="start" /><CommunityButton start /></div>
       </div>
+      <PersonalSaves open={file => void open("file", file)} />
       <SaveSays id="file" />
       <SaveSays id="top" />
       {!saveRun.value && deleteOwed.value && <p class="muted small start-refused" role="alert">{t("cloud.deleteOwed")}</p>}

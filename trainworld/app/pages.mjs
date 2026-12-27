@@ -27,7 +27,7 @@ const links = `<p><a href="https://github.com/odt63/trainsworld/tree/${commit}">
 <a href="license.txt">AGPL-3.0</a> · <a href="credits.txt">数据来源与许可 / ODbL</a></p>`;
 const pages = {
   about: "Tokyo Rail 是基于 Anita Chen 的 TrainsWorld 制作的非官方个人版本。地图 © OpenStreetMap 贡献者、OpenMapTiles，由 OpenFreeMap 提供。",
-  privacy: "游戏在浏览器本地保存进度与偏好。Cloudflare 提供网站托管，地图和城市数据来自 OpenFreeMap 与 data.anita.garden。请求会向相应服务发送 IP 地址和所需资源路径。清除本站数据会删除本地进度，请先导出存档。",
+  privacy: "游戏在浏览器本地保存进度与偏好。Cloudflare 提供网站托管，地图和城市数据来自 OpenFreeMap 与 data.anita.garden。请求会向相应服务发送 IP 地址和所需资源路径。清除本站数据会删除本地进度，请先导出存档。仅在使用个人密钥登录后，本站会将本机存档和名称同步到 Cloudflare D1。会话有效期 30 天。每个本地槽位保留最近 20 个云端版本，退出登录或删除本地槽位不会删除云端副本。",
   terms: "本个人版本按现状提供。代码适用 AGPL-3.0，地图、数据、字体和第三方资源适用各自许可。"
 };
 for (const [page, description] of Object.entries(pages)) {

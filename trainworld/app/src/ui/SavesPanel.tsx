@@ -1,3 +1,4 @@
+import { PersonalSaves } from "./PersonalSaves";
 // The saved games panel (T-251; the cards from T-241; laid out by T-1395): a centred modal over the
 // page. The head's icon says where the games are kept; New game and Open a file are above the list
 // (each gets a new slot, T-743). One card per browser slot: a picture of its network, name, when it
@@ -517,6 +518,7 @@ function Saves({ onNewGame }: { onNewGame: () => void }) {
         {/* T-3722: from the moment a game is picked, its load included (a big save's first trips take a minute or more) */}
         {!choosing.value && <MainMenuButton />}
       </div>
+      <PersonalSaves open={file => void panelOpen("file", file)} />
       <SaveSays id="file" />
       <ul class="save-slots">
         {saves.viewing && <ViewCard slot={saves.viewing} now={shownNow} />}
