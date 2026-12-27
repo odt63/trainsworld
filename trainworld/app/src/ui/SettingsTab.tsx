@@ -271,10 +271,7 @@ export function SettingsTab() {
         </div>}
         {/* T-3630: the form itself is mounted on its own (startFeedbackUi), so the start menu and the failure screen open it too */}
         <FeedbackButton />
-        <div class="donate">
-          <a class="btn icon" href="https://ko-fi.com/anitamaps" target="_blank" rel="noopener" data-tip={t("settingsTab.donateTip")} aria-label={t("settingsTab.kofi")}><Icon.kofi /></a>
-          <span class="muted" data-tip={t("settingsTab.donateTip")}>{t("settingsTab.donate")}</span>
-        </div>
+        <a class="btn text" href="https://github.com/odt63/trainsworld" target="_blank" rel="noopener">Source · AGPL-3.0</a>
         <Credits />
       </div>
       </div>
