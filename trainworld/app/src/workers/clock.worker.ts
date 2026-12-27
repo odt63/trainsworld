@@ -1,3 +1,4 @@
+import { initializeRamps } from "../game/rampSettings";
 import { setPlaces, checkPlaceLayout } from "../map/linePlace";
 // The clock worker (SPEC 6.5, 7; T-025): owns the network (the track model's `TrackApi`, T-040),
 // applies edits, runs profiles and the capacity pass, and sends the main thread what it draws:
@@ -7,7 +8,7 @@ import { setPlaces, checkPlaceLayout } from "../map/linePlace";
 //
 // Every edit answers with an "edited" message and, if it applied, a new "state".
 
-import init, { set_heap_step, TrackApi } from "../wasm/track/sim"; // the track model only (T-051)
+import init, { configure_ramps, set_heap_step, TrackApi } from "../wasm/track/sim"; // the track model only (T-051)
 import { initWasm } from "./wasmInit";
 import { anchor, makeAnchor, setAnchor } from "../map/geo";
 import { isCity, zonesTouching } from "../game/cities";
@@ -284,6 +285,7 @@ async function dispatch(msg: ToClock) {
     ready = (async () => {
       const t0 = performance.now();
       cs.freezeMemory = (await initWasm(() => init(), "clock worker")).memory; // i18n-ignore
+      initializeRamps(configure_ramps, msg.ramps);
       if (msg.heapStep) set_heap_step(msg.heapStep);
       // T-4014: a track model built from other sources than this page (a stale WASM build) would write saves the page
       // refuses as newer, or label newer bytes as its own

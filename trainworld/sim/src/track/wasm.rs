@@ -311,6 +311,16 @@ pub fn last_panic() -> String {
     LAST_PANIC.with(|p| p.try_borrow().map(|p| p.clone()).unwrap_or_default())
 }
 
+#[wasm_bindgen]
+pub fn configure_ramps(minimum: f64, target: f64, factor: f64, height: f64, fixed_target: bool) {
+    if !(1.0..=2000.0).contains(&minimum) || !(minimum..=2000.0).contains(&target)
+        || minimum.fract() != 0.0 || target.fract() != 0.0
+        || !(0.1..=10.0).contains(&factor) || !(1.0..=50.0).contains(&height) {
+        return;
+    }
+    RAMP_SETTINGS.set(RampSettings { minimum, target, factor, height, fixed_target });
+}
+
 fn pis_from(flat: &[f64]) -> Vec<Pi> {
     flat.chunks_exact(4).map(|c| Pi::new(c[0], c[1], c[2], Lv::of_levels(c[3])).quantised()).collect()
 }

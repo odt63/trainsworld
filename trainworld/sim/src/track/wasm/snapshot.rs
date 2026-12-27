@@ -226,7 +226,7 @@ impl TrackApi {
     pub fn edge_render_speeds(&self, e: u32) -> Vec<f32> {
         let n = &self.w.net;
         if !n.edge_ok(e) { return vec![]; }
-        render_speeds(n.edge_pieces(e), n.edge_vert(e), n.v_cap(e), n.edge_ramp[e as usize] == 0)
+        render_speeds(n.edge_pieces(e), n.edge_vert(e), n.v_cap(e), n.edge_kind[e as usize].ramp_speed(n.edge_ramp[e as usize] == 0))
     }
 
     pub fn edge_render(&self, e: u32) -> Vec<f64> {

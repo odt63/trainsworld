@@ -147,7 +147,7 @@ impl Network {
             self.edge_terrain[i] = self.terrain_spans.replace(self.edge_terrain[i], &ground);
             self.edge_roads[i] = self.road_spans.replace(self.edge_roads[i], &cross);
             let cap = self.v_cap_on(e, &f.vert);
-            self.edge_time[i] = geom::run_time(&f.pieces, &f.vert, self.edge_ramp[i] == 0, cap).max(1e-3);
+            self.edge_time[i] = geom::run_time(&f.pieces, &f.vert, self.edge_kind[i].ramp_speed(self.edge_ramp[i] == 0), cap).max(1e-3);
             if was.is_none_or(|(p, v, len, time)| p != f.pieces || v != f.vert || len != f.len || time != self.edge_time[i]) {
                 refit.push(e);
             }
@@ -242,7 +242,7 @@ impl Network {
         linked.dedup();
         for e in linked {
             let i = e as usize;
-            let time = geom::run_time(self.edge_pieces(e), self.edge_vert(e), self.edge_ramp[i] == 0, self.v_cap(e)).max(1e-3);
+            let time = geom::run_time(self.edge_pieces(e), self.edge_vert(e), self.edge_kind[i].ramp_speed(self.edge_ramp[i] == 0), self.v_cap(e)).max(1e-3);
             if time != self.edge_time[i] {
                 self.edge_time[i] = time;
                 refit.push(e);
@@ -581,7 +581,7 @@ impl Network {
                 let [qx, qy, qz] = q.point(o);
                 let (dx, dy, th) = (frame::wrap_dx(x - qx), y - qy, geom::pos_at(self.edge_pieces(f), o).2);
                 *left = (dy * th.cos() - dx * th.sin()) / self.k_at(y);
-                dx.hypot(dy) < 0.75 * TRACK_PITCH_M * self.k_at(y) && (qz - z).abs() < LEVEL_H - 1e-6
+                dx.hypot(dy) < 0.75 * TRACK_PITCH_M * self.k_at(y) && (qz - z).abs() < level_height() - 1e-6
             });
             near && (aside[4] - aside[0]).abs() < 0.4375 * TRACK_PITCH_M
         }))
@@ -628,7 +628,7 @@ impl Network {
             }
             let (z1, z2) = (geom::height_at(v1, s1), geom::height_at(v2, s2));
             let dz = (z1 - z2).abs();
-            (dz < LEVEL_H - 1e-6).then_some((z1, dz))
+            (dz < level_height() - 1e-6).then_some((z1, dz))
         };
         let mut candidates = vec![];
         for (s1, s2, overlap) in hits {

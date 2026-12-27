@@ -1,3 +1,4 @@
+import type { RampSettings } from "../game/rampSettings";
 // Messages from the main thread to the clock worker: edits, previews, queries, and settings (T-025).
 
 import type { EdgeId, Level, NodeId } from "../game/types";
@@ -397,7 +398,7 @@ export type ToClock =
    * `backupMs`: wall ms of the first backup step, 10 minutes, the others scaled with it (T-744, T-1826; `?backupMs=` for checks). `game`: how a
    * new game (`fresh` or `newSlot`) starts (T-728). `patch`: `?patch=` (T-1029: "check" changes
    * compared with whole builds). */
-  | { kind: "init"; pack: string; terrain: string; data: string;
+  | { kind: "init"; ramps: RampSettings; pack: string; terrain: string; data: string;
       /** the worker's end of the page's data files (game/dataFiles.ts): a file both threads read is downloaded once */
       files: MessagePort;
       fresh?: boolean; testPage?: boolean; slot?: string; newSlot?: string; backupMs?: number; game?: NewGameSpec;

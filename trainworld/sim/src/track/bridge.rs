@@ -471,7 +471,7 @@ fn raised(sub: &[(Pi, f64)], s0: f64, s1: f64, stay_up: [bool; 2], scaled: bool)
         let (a, b) = (at(s0 - SHORE).max(0.0), at(s1 + SHORE).min(g.len));
         let mut s = a;
         while s < b + WATER_STEP / 4.0 {
-            if geom::height_at(&g.vert, s.min(b)) < LEVEL_H - 0.01 {
+            if geom::height_at(&g.vert, s.min(b)) < level_height() - 0.01 {
                 return None;
             }
             s += WATER_STEP / 4.0;
@@ -484,9 +484,9 @@ fn raised(sub: &[(Pi, f64)], s0: f64, s1: f64, stay_up: [bool; 2], scaled: bool)
 
 /// The ramp at `c` is where it should be: it spans a ramp's length about `c`.
 fn ramp_in_place(g: &Fit, c: f64, down: bool) -> bool {
-    let (lo, hi) = if down { (LEVEL_H, 0.0) } else { (0.0, LEVEL_H) };
+    let (lo, hi) = if down { (level_height(), 0.0) } else { (0.0, level_height()) };
     let h = |s: f64| geom::height_at(&g.vert, s);
-    (h(c - ramp() / 2.0 - 0.02) - lo).abs() < 0.05 && (h(c + ramp() / 2.0 + 0.02) - hi).abs() < 0.05 && (h(c) - LEVEL_H / 2.0).abs() < 0.05
+    (h(c - ramp() / 2.0 - 0.02) - lo).abs() < 0.05 && (h(c + ramp() / 2.0 + 0.02) - hi).abs() < 0.05 && (h(c) - level_height() / 2.0).abs() < 0.05
 }
 
 /// The alignment with the ramps `ramps` (in order along it) and no others, fitted.
@@ -632,11 +632,11 @@ fn water_held(g: &Fit, wet: &[[f64; 2]]) -> bool {
     wet.iter().all(|w| {
         let mut s = w[0];
         while s <= w[1] {
-            if geom::height_at(&g.vert, s) < LEVEL_H - 0.01 {
+            if geom::height_at(&g.vert, s) < level_height() - 0.01 {
                 return false;
             }
             s += WATER_STEP / 2.0;
         }
-        geom::height_at(&g.vert, w[1]) >= LEVEL_H - 0.01
+        geom::height_at(&g.vert, w[1]) >= level_height() - 0.01
     })
 }

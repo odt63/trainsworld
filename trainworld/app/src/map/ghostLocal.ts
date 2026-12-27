@@ -1,3 +1,4 @@
+import { activeRamps, initializeRamps } from "../game/rampSettings";
 // T-4210, T-5443: the track tool's ghost between the worker's answers, laid on the page by the track model's own code
 // (`ghost_tangent`, sim/src/track/wasm/stroke.rs: `tangent_arc` and its fit), so as the pointer moves the ghost is the
 // segment the worker will build for the pointer's spot, from every kind of start and for every kind and width of
@@ -21,6 +22,7 @@ let loading: Promise<void> | null = null;
 export function warmGhostLocal(init?: { module_or_path: BufferSource }): Promise<void> {
   loading ??= import("../wasm/track/sim").then(async (m) => {
     await m.default(init);
+    initializeRamps(m.configure_ramps, activeRamps);
     sim = m;
   }).catch(() => { loading = null; });
   return loading ?? Promise.resolve();

@@ -83,7 +83,7 @@ impl TrackApi {
         let mut held: Vec<[f64; 2]> = vec![];
         let mut s = 0.0;
         while s <= g.len {
-            if geom::height_at(&g.vert, s) >= LEVEL_H - 0.01 {
+            if geom::height_at(&g.vert, s) >= level_height() - 0.01 {
                 match held.last_mut() {
                     Some(h) if s - h[1] < 2.5 => h[1] = s,
                     _ => held.push([s, s]),
@@ -246,7 +246,7 @@ pub(super) fn flat_spans(net: &Network, f: &geom::Fit, base: Lv, own: f64, on: [
             if overlap || s < SHARED_NODE_CLEAR || s > f.len - SHARED_NODE_CLEAR {
                 continue;
             }
-            if (geom::height_at(&f.vert, s) - own).abs() < 1e-6 && (geom::height_at(v, t) - z).abs() < LEVEL_H - 1e-6
+            if (geom::height_at(&f.vert, s) - own).abs() < 1e-6 && (geom::height_at(v, t) - z).abs() < level_height() - 1e-6
                 && !(0..2).any(|w| on[w].contains(&e) && crate::track::net::parts_across(&f.pieces, w, s, net.edge_pieces(e)))
             {
                 out.push([s, s]);
@@ -302,8 +302,11 @@ pub(super) fn set_node_level(ops: &mut [Op], node: u32, level: Lv) {
 /// speed, at least `ramp_aim`), then 200 m, `ramp_aim`, and `ramp_floor` where shorter.
 pub(super) fn ramp_tries(kmh: f64, kind: TrackKind) -> Vec<u16> {
     let aim = kind.spec().ramp_aim;
-    let floor = kind.spec().ramp_floor;
-    let want = ramp_for(kmh.min(kind.spec().v_cap_kmh), aim);
+    let floor = kind.ramp_minimum();
+    let want = kind.ramp_target(kmh);
+    if kind == TrackKind::Regular && RAMP_SETTINGS.get().fixed_target {
+        return if want == floor as u16 { vec![want] } else { vec![want, floor as u16] };
+    }
     let mut out = vec![want];
     for l in [RAMP_PER_LEVEL as u16, aim as u16, floor as u16] {
         if l < *out.last().unwrap() {
@@ -317,5 +320,5 @@ pub(super) fn ramp_tries(kmh: f64, kind: TrackKind) -> Vec<u16> {
 /// where old track's 200 m ramps (no limit) and new ones (160 km/h) run alike under the track's
 /// cap, so a save with none of the other kinds is as it was.
 pub(super) fn stored_ramp(m: u16, kind: TrackKind) -> u16 {
-    if m == RAMP_PER_LEVEL as u16 && !kind.is_hsr() { 0 } else { m }
+    if m == RAMP_PER_LEVEL as u16 && !kind.is_hsr() && kind.ramp_factor() * m as f64 >= kind.spec().v_cap_kmh { 0 } else { m }
 }

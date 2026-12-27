@@ -144,9 +144,9 @@ fn end_reach(net: &Network, e: u32, p: u32) -> f64 {
 fn ramp_lengths(d: &EdgeData, beyond: Option<[Lv; 2]>) -> Vec<u16> {
     let own = geom::Ramps::of(d.ramp, d.kind).per_level.round() as u16;
     let spec = d.kind.spec();
-    let floor = spec.ramp_floor.round() as u16;
+    let floor = d.kind.ramp_minimum().round() as u16;
     let mut list = match beyond {
-        None => vec![own.max(ramp_for(spec.v_cap_kmh, spec.ramp_aim)), own, floor],
+        None => vec![own.max(d.kind.ramp_target(spec.v_cap_kmh)), own, floor],
         Some([a, b]) if a != b || d.pis.iter().any(|p| p.level != a) => vec![own],
         Some(_) => vec![own, floor],
     };
@@ -617,7 +617,7 @@ struct Refusal {
 }
 
 fn short_ramp(edge: u32, kind: TrackKind) -> Issue {
-    Issue::Geom { edge, issue: GeomIssue::RampTooShort(0, kind.spec().ramp_floor as u16) }
+    Issue::Geom { edge, issue: GeomIssue::RampTooShort(0, kind.ramp_minimum() as u16) }
 }
 
 /// Refuses pieces whose staying ends leave no room for their ramps; losing a neighbour can pin another end.

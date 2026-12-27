@@ -383,7 +383,7 @@ impl Network {
                             let (ax, ay) = (px + nx * base * k, py + ny * base * k);
                             let (sf, d) = self.project(f, ax, ay);
                             if d > (width + need) * k || sf <= 0.0 || sf >= self.edge_len[f as usize] { continue; }
-                            if (geom::height_at(self.edge_vert(f), sf) - geom::height_at(self.edge_vert(e), s)).abs() >= LEVEL_H - 1e-6 { continue; }
+                            if (geom::height_at(self.edge_vert(f), sf) - geom::height_at(self.edge_vert(e), s)).abs() >= level_height() - 1e-6 { continue; }
                             let (fx, fy, ft) = geom::pos_at(self.edge_pieces(f), sf);
                             if !parallel(ft, th) { continue; }
                             let sign = (ft - th).cos().signum();

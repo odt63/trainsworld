@@ -476,9 +476,9 @@ impl TrackApi {
                     break;
                 }
                 let ramp_m = if tight {
-                    kind.spec().ramp_floor as u16
+                    kind.ramp_minimum() as u16
                 } else {
-                    ramp_for(aim_kmh.min(kind.spec().v_cap_kmh), kind.spec().ramp_aim)
+                    kind.ramp_target(aim_kmh)
                 };
                 let stored = super::draw::stored_ramp(ramp_m, kind);
             let ramps = geom::Ramps::of(stored, kind);

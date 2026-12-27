@@ -1,3 +1,4 @@
+import { initializeRamps, type RampSettings } from "../game/rampSettings";
 // The real-network router (T-727d, notes/T-727.md): the track tool's snapped route between two
 // clicks, off the main thread and off the clock worker. It loads each region's graph
 // (`game/realGraph.ts`) when a click or the view first reaches it, and a neighbour's when the search
@@ -18,7 +19,7 @@
 // The reach (T-839): every chain the search could get to from the first click under the same turn
 // rule, sent for the part of it in view so the map can light it up.
 
-import init, { TrackApi } from "../wasm/track/sim";
+import init, { configure_ramps, TrackApi } from "../wasm/track/sim";
 import { NEW_GAME_FRAME } from "../game/cities";
 import { EARTH_R } from "../game/frame";
 import { inRing, ringBox } from "../game/rings";
@@ -27,7 +28,7 @@ import { keepUnlessRejected, patientFetch } from "./patientFetch";
 import { followFor, isTramFollow, type SnapMode } from "../game/realFollow";
 
 export type ToRouter =
-  | { kind: "init"; graphs: string }
+  | { kind: "init"; ramps: RampSettings; graphs: string }
   /** the Real world network is All: the graphs' extra files (freight and abandoned track) are loaded and followed (T-3495) */
   | { kind: "extra"; on: boolean }
   /** regions.json's regions, fetched once by the page (null: not reachable); answered ahead of the queue */
@@ -607,10 +608,7 @@ function lineOf(legs: Leg[], start: Cand, end: Cand): { line: Float64Array; leng
 // ---------------------------------------------------------------- messages
 
 let api: TrackApi | null = null;
-const apiReady = (async () => {
-  await init();
-  api = new TrackApi(NEW_GAME_FRAME.lon, NEW_GAME_FRAME.lat, true);
-})();
+const apiReady = init();
 
 /** Work this long between looks at the messages, ms (T-754). */
 const TRACE_SLICE_MS = 25;
@@ -675,6 +673,9 @@ self.onmessage = (ev: MessageEvent<ToRouter>) => {
 
 async function handle(m: ToRouter) {
   if (m.kind === "init") {
+    await apiReady;
+    initializeRamps(configure_ramps, m.ramps);
+    api = new TrackApi(NEW_GAME_FRAME.lon, NEW_GAME_FRAME.lat, true);
     graphBase = m.graphs;
     void sendCover();
   } else if (m.kind === "extra") {

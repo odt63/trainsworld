@@ -1,3 +1,4 @@
+import { LEVEL_M } from "../game/types";
 // Track drawing, segment placement, chaining, and ghost previews (T-5108, moved out of tools.ts).
 
 import { t as tr } from "../i18n";
@@ -530,9 +531,9 @@ export function trackHeading(tk: Tools, st: Placed, sx: number, sy: number, h: S
 export function heightOf(tk: Tools, e: RouteEnd, lx: number, ly: number): number {
   const node = endNode(e);
   const { w, n } = tk.snapMap;
-  if (node !== undefined) return (w?.nodes.get(node)?.level ?? tk.freeLevel()) * 8;
+  if (node !== undefined) return (w?.nodes.get(node)?.level ?? tk.freeLevel()) * LEVEL_M;
   if (e.kind === "edge" && n) {
-    let best = Infinity, z = tk.freeLevel() * 8;
+    let best = Infinity, z = tk.freeLevel() * LEVEL_M;
     for (const { edge, pts } of edgesNear(n, lx, ly, kAtY(ly)) ?? []) {
       if (edge !== e.edge) continue;
       for (let k = 0; k + 2 < pts.length; k += 3) {
@@ -542,7 +543,7 @@ export function heightOf(tk: Tools, e: RouteEnd, lx: number, ly: number): number
     }
     return z;
   }
-  return tk.freeLevel() * 8;
+  return tk.freeLevel() * LEVEL_M;
 }
 
 /** T-3260: Ctrl held while a segment is drawn on from track: the segment runs straight on from its start.

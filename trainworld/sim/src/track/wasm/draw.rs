@@ -427,7 +427,7 @@ impl TrackApi {
             self.preview_speeds.push(joint);
             self.preview_lanes.push(255);
             render_samples(&f.pieces, &f.vert, &mut out);
-            self.preview_speeds.extend(render_speeds(&f.pieces, &f.vert, kind.v_cap_on(&f.vert), false));
+            self.preview_speeds.extend(render_speeds(&f.pieces, &f.vert, kind.v_cap_on(&f.vert), kind.ramp_speed(false)));
             self.preview_lanes.resize(self.preview_speeds.len(), 255);
         }
         // T-3168: each flyover crossing leg's slowest curve, for the map's curve label beside it (its polyline is
@@ -438,7 +438,7 @@ impl TrackApi {
             for (leg, ramps) in &self.route_legs {
                 let f = geom::with_ramps(*ramps, || self.w.net.fit(leg));
                 let mut rows = vec![];
-                vertex_rows(&f, leg, &mut rows, cap, false);
+                vertex_rows(&f, leg, &mut rows, cap, kind.ramp_speed(false));
                 if let Some(slow) = rows.chunks_exact(4).filter(|r| r[2] > 0.0).min_by(|a, b| a[3].total_cmp(&b[3])) {
                     self.preview_leg_rows.extend_from_slice(slow);
                 }
@@ -1010,7 +1010,7 @@ pub(super) fn preview_route_pieces(net: &Network, pieces: &[u32]) -> Drawn {
         let has_spread = !busway && spreads.pieces.contains(&e);
         let cap = net.v_cap(e);
         let old = net.edge_ramp[ei] == 0;
-        let lims = geom::limits(pcs, vert, old, cap);
+        let lims = geom::limits(pcs, vert, kind.ramp_speed(old), cap);
         let apart = per_track(n, busway, has_spread, |i| [trs[i].0.own, trs[i].1[0], trs[i].1[1]]);
         member |= apart;
         let tracks_out: Vec<Option<usize>> = if n > 1 && apart { (0..trs.len()).map(Some).collect() } else { vec![None] };

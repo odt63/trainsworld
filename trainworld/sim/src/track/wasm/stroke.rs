@@ -55,8 +55,8 @@ pub(super) fn design_corners(net: &Network, d: &mut EdgeData, moved: &[(u32, f64
 
 /// Per vertex of a fitted alignment: x, y (the middle of its curve, or the vertex where it has
 /// none), radius used (0 = no curve), speed limit km/h (`vertex_kmh`; `old` as `geom::limits`).
-pub(super) fn vertex_rows(f: &geom::Fit, verts: &[Pi], out: &mut Vec<f64>, cap: f64, old: bool) {
-    let ramps: Vec<(f64, f64, f64)> = geom::ramp_limits(&f.vert, old).collect();
+pub(super) fn vertex_rows(f: &geom::Fit, verts: &[Pi], out: &mut Vec<f64>, cap: f64, speed: geom::RampSpeed) {
+    let ramps: Vec<(f64, f64, f64)> = geom::ramp_limits(&f.vert, speed).collect();
     for (i, v) in verts.iter().enumerate() {
         let rad = f.radius.get(i).copied().unwrap_or(0.0);
         let (x, y) = if rad > 0.0 && !f.pieces.is_empty() { let (x, y, _) = geom::pos_at(&f.pieces, f.vert_s[i]); (x, y) } else { (v.x, v.y) };
@@ -824,7 +824,7 @@ pub fn ghost_tangent(x: f64, y: f64, dir: f64, tx: f64, ty: f64, level: f64, sca
     let tracks = if eased { (start_rows.len() / START_ROW) as u8 } else { tracks };
     let f = geom::fit_in(&verts, scaled);
     let cap_v = kind.v_cap_on(&f.vert);
-    let old = geom::ramps().old;
+    let speed = kind.ramp_speed(geom::ramps().old);
     let member = if eased {
         start_per_track(tracks, start_rows)
     } else {
@@ -832,7 +832,7 @@ pub fn ghost_tangent(x: f64, y: f64, dir: f64, tx: f64, ty: f64, level: f64, sca
     };
     let laid = (member && !eased).then(|| laid_tracks(tracks, pitch, &[], None));
     let plain = spaced(0.0, f.len, render_chainages(&f.pieces, &f.vert));
-    let lims = geom::limits(&f.pieces, &f.vert, old, cap_v);
+    let lims = geom::limits(&f.pieces, &f.vert, speed, cap_v);
     let count = if member { tracks as usize } else { 1 };
     let mut speeds = Vec::with_capacity(count * plain.len());
     let mut pts = Vec::with_capacity(count * plain.len() * 3);
@@ -870,7 +870,7 @@ pub fn ghost_tangent(x: f64, y: f64, dir: f64, tx: f64, ty: f64, level: f64, sca
     let mut out = vec![end, c[0], c[1], c[2], member as u8 as f64, speeds.len() as f64];
     out.extend(speeds.iter().map(|&v| v as f64));
     out.extend([1.0, f64::NAN, f.len, verts.len() as f64, f64::NAN]);
-    vertex_rows(&f,&verts, &mut out, cap_v, old);
+    vertex_rows(&f,&verts, &mut out, cap_v, speed);
     out.extend(pts);
     out
 }
@@ -910,9 +910,9 @@ pub(super) fn lead_in_capped(x: f64, y: f64, level: Lv, dir: f64, toward: (f64, 
 
 /// The speed limit of each segment `render_samples` draws, km/h: curves and (T-3027) ramps, as
 /// `geom::limits` with `old` for track from before T-3027.
-pub(super) fn render_speeds(pieces: &[geom::Piece], vert: &[[f64; 2]], cap: f64, old: bool) -> Vec<f32> {
+pub(super) fn render_speeds(pieces: &[geom::Piece], vert: &[[f64; 2]], cap: f64, speed: geom::RampSpeed) -> Vec<f32> {
     if pieces.is_empty() { return vec![]; }
-    let lims = geom::limits(pieces, vert, old, cap);
+    let lims = geom::limits(pieces, vert, speed, cap);
     render_chainages(pieces, vert).windows(2).map(|pair| {
         let mid = (pair[0] + pair[1]) * 0.5;
         let i = lims.partition_point(|l| l.s0 <= mid).saturating_sub(1);

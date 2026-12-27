@@ -8,7 +8,7 @@
 //! straight pieces are straight: no frame, so the tiles stay good across loads.
 
 use super::geom;
-use super::params::{LEVEL_H, ROAD_CROSSING_COST, ROAD_STEP};
+use super::params::{level_height, ROAD_CROSSING_COST, ROAD_STEP};
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -221,13 +221,13 @@ pub fn crossings_in_tile(len: f64, lo: f64, hi: f64, at: impl Fn(f64) -> (f64, f
 /// breakpoint half a level or more off the ground, all on one side of it (heights are linear between).
 /// Such track keeps no crossings (T-2230: most of a big city's track is underground or on viaducts).
 pub fn off_ground(vert: &[[f64; 2]]) -> bool {
-    !vert.is_empty() && (vert.iter().all(|v| v[1] >= LEVEL_H / 2.0) || vert.iter().all(|v| v[1] <= -LEVEL_H / 2.0))
+    !vert.is_empty() && (vert.iter().all(|v| v[1] >= level_height() / 2.0) || vert.iter().all(|v| v[1] <= -level_height() / 2.0))
 }
 
 /// The crossings charged, weighted, and their price, US$M: those where the track is at level 0
 /// (under half a level from the ground, so the low half of a ramp too).
 pub fn charge(vert: &[[f64; 2]], crossings: &[[f64; 2]]) -> (f64, f64) {
-    let n: f64 = crossings.iter().filter(|c| geom::height_at(vert, c[0]).abs() < LEVEL_H / 2.0).map(|c| c[1]).sum();
+    let n: f64 = crossings.iter().filter(|c| geom::height_at(vert, c[0]).abs() < level_height() / 2.0).map(|c| c[1]).sum();
     (n, n * ROAD_CROSSING_COST)
 }
 
@@ -280,7 +280,7 @@ mod tests {
     fn only_ground_level_is_charged() {
         let c = [[100.0, 1.0], [500.0, 3.0], [900.0, 1.0]];
         // level 0 to 300 m, a ramp to +1 at 700 m, +1 on
-        let vert = [[0.0, 0.0], [300.0, 0.0], [700.0, LEVEL_H], [1000.0, LEVEL_H]];
+        let vert = [[0.0, 0.0], [300.0, 0.0], [700.0, level_height()], [1000.0, level_height()]];
         let (n, cost) = charge(&vert, &c);
         // at 500 m the ramp is at half a level: not under it
         assert_eq!(n, 1.0);

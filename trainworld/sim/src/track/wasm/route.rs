@@ -285,7 +285,7 @@ impl TrackApi {
             let (sf, _) = net.project(e, x, y);
             let len = net.edge_len[e as usize];
             let sc = sf.clamp(0.0, len);
-            if (geom::height_at(net.edge_vert(e), sc) - level.m()).abs() >= LEVEL_H - 1e-6 {
+            if (geom::height_at(net.edge_vert(e), sc) - level.m()).abs() >= level_height() - 1e-6 {
                 return false;
             }
             if !net.busy_spans(e, None, Fit::Normal, false).iter().any(|&(a, b)| sf >= a && sf <= b) {

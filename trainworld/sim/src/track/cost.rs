@@ -639,7 +639,7 @@ pub fn station_upkeep(level: Lv) -> f64 {
 
 /// Level of a height, to the nearest fifth.
 pub fn level_of(z: f64) -> Lv {
-    Lv::of_levels(z / LEVEL_H)
+    Lv::of_levels(z / level_height())
 }
 
 /// Cost of one edge's track on flat ground, US$M (`track_cost_t` with no terrain).

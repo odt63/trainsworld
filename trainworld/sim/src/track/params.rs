@@ -562,7 +562,48 @@ pub static TRACK_SPECS: [TrackSpec; TRACK_KINDS] = [
     },
 ];
 
+/// Installed once per WASM instance before constructing any network.
+#[derive(Clone, Copy)]
+pub struct RampSettings {
+    pub minimum: f64,
+    pub target: f64,
+    pub factor: f64,
+    pub height: f64,
+    pub fixed_target: bool,
+}
+
+impl RampSettings {
+    pub const OFFICIAL: Self = Self {
+        minimum: RAMP_FLOOR, target: RAMP_AIM_FLOOR, factor: RAMP_KMH_PER_M,
+        height: LEVEL_H, fixed_target: false,
+    };
+}
+
+thread_local! {
+    pub static RAMP_SETTINGS: std::cell::Cell<RampSettings> = const { std::cell::Cell::new(RampSettings::OFFICIAL) };
+}
+
+pub fn level_height() -> f64 {
+    RAMP_SETTINGS.get().height
+}
+
 impl TrackKind {
+    pub fn ramp_minimum(self) -> f64 {
+        if self == Self::Regular { RAMP_SETTINGS.get().minimum } else { self.spec().ramp_floor }
+    }
+
+    pub fn ramp_target(self, kmh: f64) -> u16 {
+        let settings = RAMP_SETTINGS.get();
+        if self == Self::Regular && settings.fixed_target {
+            return settings.target as u16;
+        }
+        ramp_for(kmh.min(self.spec().v_cap_kmh), self.spec().ramp_aim)
+    }
+
+    pub fn ramp_factor(self) -> f64 {
+        if self == Self::Regular { RAMP_SETTINGS.get().factor } else { RAMP_KMH_PER_M }
+    }
+
     pub const ALL: [TrackKind; TRACK_KINDS] = [TrackKind::Regular, TrackKind::HighSpeed, TrackKind::StreetTram, TrackKind::Tram, TrackKind::Busway, TrackKind::Monorail];
 
     pub fn spec(self) -> &'static TrackSpec {

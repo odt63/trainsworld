@@ -667,7 +667,7 @@ impl TrackApi {
                         (pts.len() / 3) as f64,
                     ]);
                     out.extend(pts);
-                    out.extend(render_speeds(net.edge_pieces(e), net.edge_vert(e), net.v_cap(e), net.edge_ramp[ei] == 0).into_iter().map(f64::from));
+                    out.extend(render_speeds(net.edge_pieces(e), net.edge_vert(e), net.v_cap(e), net.edge_kind[ei].ramp_speed(net.edge_ramp[ei] == 0)).into_iter().map(f64::from));
                 }
                 for (&n, &(root, off)) in &node_group {
                     if !net.node_ok(n) {

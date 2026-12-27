@@ -650,7 +650,7 @@ impl TrackApi {
         }
         let verts = net.line_points([d.a, d.b], d.shift, &d.pis, |n| net.planned_at(&net.move_plan, n));
         let f = net.fit_edge(id, &verts);
-        let ramps: Vec<(f64, f64, f64)> = geom::ramp_limits(&f.vert, net.edge_ramps(id).old).collect();
+        let ramps: Vec<(f64, f64, f64)> = geom::ramp_limits(&f.vert, net.edge_kind[id as usize].ramp_speed(net.edge_ramps(id).old)).collect();
         let mut out = Vec::with_capacity(d.pis.len() * EDGE_PI_N);
         // T-1898: high-speed track's curves are labelled up to its own cap, not 160
         let top = d.kind.v_cap_on(&f.vert);
@@ -801,14 +801,14 @@ impl TrackApi {
         for (_, verts, kind, tracks, rs) in &shapes {
             let f = geom::with_ramps(*rs, || self.w.net.fit(verts));
             out.push(verts.len() as f64);
-            vertex_rows(&f, verts, &mut out, kind.v_cap_on(&f.vert), rs.old);
+            vertex_rows(&f, verts, &mut out, kind.v_cap_on(&f.vert), kind.ramp_speed(rs.old));
             let d = drawn.next().filter(|d| !d.0.is_empty());
             let (pts, sp, ln, mem) = match d {
                 Some(d) => d,
                 None => {
                     let mut pts = vec![];
                     render_samples(&f.pieces, &f.vert, &mut pts);
-                    let sp = render_speeds(&f.pieces, &f.vert, kind.v_cap_on(&f.vert), rs.old);
+                    let sp = render_speeds(&f.pieces, &f.vert, kind.v_cap_on(&f.vert), kind.ramp_speed(rs.old));
                     let ln = vec![lane_of(*tracks); sp.len()];
                     (pts, sp, ln, false)
                 }
@@ -1166,20 +1166,20 @@ impl TrackApi {
         }));
         self.last = None;
         let mut out = vec![ok, cost, f.len, verts.len() as f64, mult];
-        let old = geom::ramps().old;
+        let speed = kind.ramp_speed(geom::ramps().old);
         if shape.is_empty() {
-            vertex_rows(&f, verts, &mut out, kind.v_cap_on(&f.vert), old);
+            vertex_rows(&f, verts, &mut out, kind.v_cap_on(&f.vert), speed);
         } else {
             let g = self.w.net.fit(verts);
-            vertex_rows(&g, verts, &mut out, kind.v_cap_on(&g.vert), old);
+            vertex_rows(&g, verts, &mut out, kind.v_cap_on(&g.vert), speed);
         }
         render_samples(&f.pieces, &f.vert, &mut out);
         let cap = kind.v_cap_on(&f.vert);
-        self.preview_speeds = render_speeds(&f.pieces, &f.vert, cap, old);
+        self.preview_speeds = render_speeds(&f.pieces, &f.vert, cap, speed);
         self.preview_lanes = vec![lane_of(tracks); self.preview_speeds.len()];
         self.preview_ramps.clear();
         if !f.pieces.is_empty() {
-            for (a, b, v) in geom::ramp_stretches(&geom::limits(&f.pieces, &f.vert, old, cap)) {
+            for (a, b, v) in geom::ramp_stretches(&geom::limits(&f.pieces, &f.vert, speed, cap)) {
                 let (x, y, _) = geom::pos_at(&f.pieces, (a + b) / 2.0);
                 self.preview_ramps.extend([x, y, (v * 3.6).round()]);
             }

@@ -1,3 +1,4 @@
+import { RampControls } from "./RampSettings";
 // Settings (SPEC 8): the display settings and the theme, remembered per browser. The saves are in
 // their own panel (ui/SavesPanel.tsx).
 
@@ -447,6 +448,7 @@ function GameMode() {
       )}
       {playerChecks}
       {levels}
+      <RampControls />
     </SettingsSection>
   );
 }

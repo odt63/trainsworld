@@ -1,3 +1,4 @@
+import { activeRamps } from "../game/rampSettings";
 // Snapping the track tool to the real network (T-727d, notes/T-727.md), called from tools.ts while
 // the snap switch is on. Where a click would snap: the nearest drawn real line within 12 px (the
 // layer's own rendered features, so only what is seen). With the segment's start within reach of
@@ -141,7 +142,7 @@ export class RealSnap {
     if (!this.worker) {
       this.worker = new Worker(new URL("../workers/realRoute.worker.ts", import.meta.url), { type: "module" });
       this.worker.onmessage = (e: MessageEvent<FromRouter>) => this.answer(e.data);
-      this.post({ kind: "init", graphs: dataUrl("realgraph/") });
+      this.post({ kind: "init", ramps: activeRamps, graphs: dataUrl("realgraph/") });
       // freight and abandoned track are in extra graph files, fetched only while the setting is All
       effect(() => this.worker?.postMessage({ kind: "extra", on: display.value.realNetwork === "all" } satisfies ToRouter));
       this.ensureRegions();

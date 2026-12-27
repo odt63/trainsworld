@@ -20,7 +20,7 @@ impl Network {
 
     /// T-3027: edge `e`'s speed limits from its a end, capped at `cap` (`geom::limits`).
     pub fn edge_limits(&self, e: u32, cap: f64) -> Vec<geom::Limit> {
-        geom::limits(self.edge_pieces(e), self.edge_vert(e), self.edge_ramp[e as usize] == 0, cap)
+        geom::limits(self.edge_pieces(e), self.edge_vert(e), self.edge_kind[e as usize].ramp_speed(self.edge_ramp[e as usize] == 0), cap)
     }
 
     /// True if a node may be placed here: anywhere in the unscaled frames; in the Mercator frame

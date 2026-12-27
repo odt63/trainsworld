@@ -1,6 +1,6 @@
 //! T-4754: a track height in fifths of a level.
 
-use super::params::{LEVEL_H, MAX_LEVEL, MIN_LEVEL};
+use super::params::{level_height, MAX_LEVEL, MIN_LEVEL};
 use std::ops::{Add, Mul, Neg, Sub};
 
 /// A height in fifths of a level (`Lv::STEP` a level), the unit of every node's and vertex's level. Rules by level read
@@ -42,7 +42,7 @@ impl Lv {
     }
     /// Height in metres.
     pub fn m(self) -> f64 {
-        self.0 as f64 * LEVEL_H / Lv::STEP as f64
+        self.0 as f64 * level_height() / Lv::STEP as f64
     }
     pub fn is_ground(self) -> bool {
         self.0 == 0
@@ -129,7 +129,7 @@ mod tests {
     fn whole_levels_are_exact() {
         for l in -30..=30i8 {
             let v = Lv::of(l);
-            assert_eq!((v.whole(), v.split(), v.m(), v.levels()), ((l, (l, 0.0), l as f64 * LEVEL_H, l as f64)));
+            assert_eq!((v.whole(), v.split(), v.m(), v.levels()), ((l, (l, 0.0), l as f64 * level_height(), l as f64)));
         }
         assert_eq!(Lv::of_levels(1.4).split(), (1, 0.4));
         assert_eq!(Lv::of_levels(-0.6).split(), (-1, 0.4));

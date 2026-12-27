@@ -1,3 +1,4 @@
+import { activeRamps } from "./rampSettings";
 // Game data as the main thread sees it. Two kinds, kept apart on purpose:
 //
 // - `Save`: what the player made, shaped like the save file (SPEC 11). The clock worker owns the
@@ -28,7 +29,7 @@ export const LEVEL_MAX = 5;
 /** T-4711: the farthest up or down, Settings' Any level: the sim's `MAX_LEVEL`. */
 export const LEVEL_CAP = 30;
 /** Height of one level, m: the sim's `LEVEL_H`. */
-export const LEVEL_M = 8;
+export const LEVEL_M = activeRamps.height;
 /** T-4754: a height in levels brought to the nearest fifth, the sim's `Lv` step (0.2 of a level). */
 export const fifths = (l: number): number => Math.round(l * 5) / 5;
 /** The level buttons' levels with Settings' Track levels at -3 to +3 (`DisplaySettings.trackLevels`), the sim's `BASE_REACH`. */

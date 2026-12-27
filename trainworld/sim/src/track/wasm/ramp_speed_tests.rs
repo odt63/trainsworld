@@ -256,3 +256,33 @@ fn a_split_keeps_the_ramp_where_it_was() {
     assert!(es.iter().all(|&e| a.w.net.edge_ramp[e as usize] == 400));
     assert!((built(&a).0 - 320.0).abs() < 0.1, "{}", built(&a).0);
 }
+
+#[test]
+fn personal_rail_preview_build_and_reload_agree() {
+    configure_ramps(40.0, 60.0, 2.0, 6.5, true);
+    assert_eq!(bridges::ramp_tries(160.0, TrackKind::Regular), vec![60, 40]);
+    assert_eq!(TrackKind::HighSpeed.ramp_target(320.0), 400);
+    assert_eq!(TrackKind::Tram.ramp_factor(), 0.8);
+    for (length, levels, expected) in [(40.0, 1, 80.0), (50.0, 1, 100.0), (300.0, 1, 120.0), (120.0, 3, 80.0)] {
+        let mut a = api();
+        let route = ends(&a, 0.0, length, 0, levels);
+        assert_eq!(a.preview_route(&route, &[], 2, false)[0], 1.0, "{}", a.issue_kinds());
+        assert!((slowest_preview(&a) - expected).abs() < 0.01);
+        assert_eq!(a.add_route(&route, &[], 2, false), 0, "{}", a.issue_kinds());
+        assert!((built(&a).0 - expected).abs() < 1e-6);
+        let bytes = a.save();
+        let mut b = api();
+        assert!(b.load(&bytes));
+        assert_eq!(built(&b), built(&a));
+        let vert = b.w.net.edge_vert(alive(&b)[0]);
+        assert_eq!(vert.last().unwrap()[1], levels as f64 * 6.5);
+        assert_eq!(b.save(), bytes);
+    }
+    let mut a = api();
+    let short = ends(&a, 0.0, 39.0, 0, 1);
+    assert_eq!(a.preview_route(&short, &[], 2, false)[0], 0.0);
+    assert_ne!(a.add_route(&short, &[], 2, false), 0);
+    assert!(a.issue_kinds().contains("Geom:RampTooShort:40"));
+    RAMP_SETTINGS.set(RampSettings::OFFICIAL);
+    assert_eq!(bridges::ramp_tries(160.0, TrackKind::Regular), vec![200, 160, 120]);
+}

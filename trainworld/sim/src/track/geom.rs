@@ -508,7 +508,7 @@ impl Ramps {
 
     /// A piece's ramps from its stored length per level (0: before T-3027) and its kind.
     pub fn of(ramp: u16, kind: TrackKind) -> Ramps {
-        let floor = kind.spec().ramp_floor;
+        let floor = kind.ramp_minimum();
         if ramp == 0 {
             Ramps { per_level: RAMP_PER_LEVEL, floor: floor.min(RAMP_PER_LEVEL), old: true }
         } else {
@@ -553,13 +553,25 @@ pub fn ramps() -> Ramps {
     RAMPS.with(|c| c.get())
 }
 
+#[derive(Clone, Copy)]
+pub struct RampSpeed {
+    old: bool,
+    factor: f64,
+}
+
+impl TrackKind {
+    pub fn ramp_speed(self, old: bool) -> RampSpeed {
+        RampSpeed { old, factor: self.ramp_factor() }
+    }
+}
+
 /// T-3027: the speed limit of a ramp `per_level` m long per level, m/s; none on old track's ramps
 /// of the 200 m they were built with.
-pub fn ramp_speed(per_level: f64, old: bool) -> f64 {
-    if old && per_level >= RAMP_PER_LEVEL - 1e-3 {
+pub fn ramp_speed(per_level: f64, speed: RampSpeed) -> f64 {
+    if speed.old && per_level >= RAMP_PER_LEVEL - 1e-3 {
         f64::INFINITY
     } else {
-        RAMP_KMH_PER_M * per_level / 3.6
+        speed.factor * per_level / 3.6
     }
 }
 
@@ -576,12 +588,12 @@ pub struct Limit {
 
 /// The ramps of height breakpoints `vert`: start, end and length per level.
 pub fn ramp_spans(vert: &[[f64; 2]]) -> impl Iterator<Item = (f64, f64, f64)> + '_ {
-    vert.windows(2).filter(|w| w[0][1] != w[1][1] && w[1][0] - w[0][0] > 1e-6).map(|w| (w[0][0], w[1][0], (w[1][0] - w[0][0]) * LEVEL_H / (w[1][1] - w[0][1]).abs()))
+    vert.windows(2).filter(|w| w[0][1] != w[1][1] && w[1][0] - w[0][0] > 1e-6).map(|w| (w[0][0], w[1][0], (w[1][0] - w[0][0]) * level_height() / (w[1][1] - w[0][1]).abs()))
 }
 
 /// The ramps of `vert` that have a speed limit: start, end and limit, m/s (`ramp_speed`).
-pub fn ramp_limits(vert: &[[f64; 2]], old: bool) -> impl Iterator<Item = (f64, f64, f64)> + '_ {
-    ramp_spans(vert).map(move |(a, b, l)| (a, b, ramp_speed(l, old))).filter(|r| r.2.is_finite())
+pub fn ramp_limits(vert: &[[f64; 2]], speed: RampSpeed) -> impl Iterator<Item = (f64, f64, f64)> + '_ {
+    ramp_spans(vert).map(move |(a, b, l)| (a, b, ramp_speed(l, speed))).filter(|r| r.2.is_finite())
 }
 
 /// A stretch at a ramp's limit shorter than this (m) is none a train could reach: a hair of straight
@@ -610,8 +622,8 @@ pub fn ramp_stretches(lims: &[Limit]) -> Vec<(f64, f64, f64)> {
 
 /// The speed limits along an alignment, in order from its start and covering it: each piece's
 /// curve speed capped at `cap`, and a ramp's (`ramp_speed`) where that is lower (T-3027).
-pub fn limits(pieces: &[Piece], vert: &[[f64; 2]], old: bool, cap: f64) -> Vec<Limit> {
-    let ramps: Vec<(f64, f64, f64)> = ramp_limits(vert, old).filter(|r| r.2 < cap).collect();
+pub fn limits(pieces: &[Piece], vert: &[[f64; 2]], speed: RampSpeed, cap: f64) -> Vec<Limit> {
+    let ramps: Vec<(f64, f64, f64)> = ramp_limits(vert, speed).filter(|r| r.2 < cap).collect();
     let mut out = Vec::with_capacity(pieces.len() + 2 * ramps.len());
     for (j, p) in pieces.iter().enumerate() {
         let v = p.v_curve().min(cap);
@@ -670,10 +682,10 @@ pub fn cap_limits(lims: &[Limit], slow: &[(f64, f64, f64)]) -> Vec<Limit> {
 
 /// The time to run an alignment at its limits (`limits`), s: piece by piece as before T-3027,
 /// plus what its slower ramps add, so track with none is timed to the bit as it was.
-pub fn run_time(pieces: &[Piece], vert: &[[f64; 2]], old: bool, cap: f64) -> f64 {
+pub fn run_time(pieces: &[Piece], vert: &[[f64; 2]], speed: RampSpeed, cap: f64) -> f64 {
     let mut t: f64 = pieces.iter().map(|p| p.len / p.v_curve().min(cap)).sum();
     if ramp_spans(vert).next().is_some() {
-        for l in limits(pieces, vert, old, cap).iter().filter(|l| l.ramp) {
+        for l in limits(pieces, vert, speed, cap).iter().filter(|l| l.ramp) {
             let p = &pieces[l.piece];
             t += (l.s1 - l.s0) * (1.0 / l.v - 1.0 / p.v_curve().min(cap));
         }
@@ -765,7 +777,7 @@ pub fn same_profile(a: &[[f64; 2]], b: &[[f64; 2]], tol: f64) -> bool {
 /// under a whole level where flat, so a flat 0.4 or 0.6 is refused as level 0 always was.
 pub fn low_over_water(vert: &[[f64; 2]], s: f64) -> bool {
     let h = height_at(vert, s).abs();
-    h < LEVEL_H / 2.0 || h < LEVEL_H - 0.01 && !on_ramp(vert, s, s)
+    h < level_height() / 2.0 || h < level_height() - 0.01 && !on_ramp(vert, s, s)
 }
 
 /// First chainage in `wet` where `vert` is too near the ground over water, in steps of `WATER_STEP / 2.0`.
@@ -1035,7 +1047,7 @@ mod tests {
     #[test]
     fn ramps_take_the_room_they_have_and_set_their_speed() {
         let p = |x: f64, l: i8| Pi::new(x, 0.0, 0.0, Lv::of(l));
-        let kmh = |f: &Fit, old: bool, cap: f64| limits(&f.pieces, &f.vert, old, cap / 3.6).iter().map(|l| l.v * 3.6).fold(f64::INFINITY, f64::min);
+        let kmh = |f: &Fit, old: bool, cap: f64| limits(&f.pieces, &f.vert, TrackKind::Regular.ramp_speed(old), cap / 3.6).iter().map(|l| l.v * 3.6).fold(f64::INFINITY, f64::min);
         let hsr = Ramps::of(400, TrackKind::HighSpeed);
         // room for 400 m: 300 to 700, 320 km/h
         let f = with_ramps(hsr, || fit(&[p(0.0, 0), p(1000.0, 1)]));
@@ -1046,7 +1058,7 @@ mod tests {
         let f = with_ramps(hsr, || fit(&[p(0.0, 0), p(250.0, 1)]));
         assert!(f.issues.is_empty());
         assert!((kmh(&f, false, 320.0) - 200.0).abs() < 1e-9);
-        let lims = limits(&f.pieces, &f.vert, false, 320.0 / 3.6);
+        let lims = limits(&f.pieces, &f.vert, TrackKind::HighSpeed.ramp_speed(false), 320.0 / 3.6);
         assert!(lims.len() == 1 && lims[0].ramp);
         // 119 m is under rail's 120 m floor; 120 m fits at 96 km/h; tram track's 80 m floor takes 80 m at 64 km/h and refuses 79 m
         let f = with_ramps(hsr, || fit(&[p(0.0, 0), p(RAMP_FLOOR - 1.0, 1)]));
@@ -1073,9 +1085,9 @@ mod tests {
         assert!((kmh(&f, false, 320.0) - 320.0).abs() < 1e-9);
         // the limits cover the alignment in order; the time adds the ramp's slow stretch
         let f = with_ramps(Ramps::of(200, TrackKind::HighSpeed), || fit(&[p(0.0, 0), p(1000.0, 1)]));
-        let lims = limits(&f.pieces, &f.vert, false, 320.0 / 3.6);
+        let lims = limits(&f.pieces, &f.vert, TrackKind::HighSpeed.ramp_speed(false), 320.0 / 3.6);
         assert_eq!(lims.iter().map(|l| (l.s0, l.s1, l.ramp)).collect::<Vec<_>>(), vec![(0.0, 400.0, false), (400.0, 600.0, true), (600.0, 1000.0, false)]);
-        let t = run_time(&f.pieces, &f.vert, false, 320.0 / 3.6);
+        let t = run_time(&f.pieces, &f.vert, TrackKind::HighSpeed.ramp_speed(false), 320.0 / 3.6);
         assert!((t - (800.0 / (320.0 / 3.6) + 200.0 / (160.0 / 3.6))).abs() < 1e-9);
         assert_eq!(ramp_for(320.0, RAMP_AIM_FLOOR), 400);
         assert_eq!(ramp_for(160.0, RAMP_AIM_FLOOR), 200);
@@ -1089,7 +1101,7 @@ mod tests {
     #[test]
     fn a_ramp_holds_only_where_it_is_the_lowest_limit() {
         let p = |x: f64, y: f64, r: f64, l: i8| Pi::new(x, y, r, Lv::of(l));
-        let stretches = |f: &Fit| ramp_stretches(&limits(&f.pieces, &f.vert, false, 320.0 / 3.6));
+        let stretches = |f: &Fit| ramp_stretches(&limits(&f.pieces, &f.vert, TrackKind::HighSpeed.ramp_speed(false), 320.0 / 3.6));
         // 200 m (160 km/h) centred on a 1000 m leg, 400 to 600 m along it
         let corner = |r: f64| with_ramps(Ramps::exact(200.0), || fit(&[p(0.0, 0.0, 0.0, 0), p(1000.0, 0.0, r, 0), p(1000.0, 1000.0, 0.0, 1)]));
         // a 700 m curve (100 km/h) reaches 700 m along it: the ramp limits nothing
@@ -1105,7 +1117,7 @@ mod tests {
         assert!(s.len() == 1 && (s[0].0 - arc.s0 - arc.len).abs() < 1e-6 && (s[0].1 - ramp.1).abs() < 1e-6 && (s[0].2 * 3.6 - 160.0).abs() < 1e-9, "{s:?}");
         // a 150 m ramp (120 km/h) across the end of a 1707 m curve (156 km/h): all of it, as one
         let f = with_ramps(Ramps::exact(150.0), || fit(&[p(0.0, 0.0, 0.0, 0), p(1000.0, 0.0, 1707.0, 0), p(2000.0, 1000.0, 0.0, 1)]));
-        let lims = limits(&f.pieces, &f.vert, false, 320.0 / 3.6);
+        let lims = limits(&f.pieces, &f.vert, TrackKind::HighSpeed.ramp_speed(false), 320.0 / 3.6);
         assert_eq!(lims.iter().filter(|l| l.ramp).count(), 2, "{lims:?}");
         let s = ramp_stretches(&lims);
         assert!(s.len() == 1 && (s[0].1 - s[0].0 - 150.0).abs() < 1e-6 && (s[0].2 * 3.6 - 120.0).abs() < 1e-9, "{s:?}");
@@ -1114,7 +1126,7 @@ mod tests {
         let (r, h) = (447.0, std::f64::consts::FRAC_1_SQRT_2);
         let leg = 2.0 * r * (std::f64::consts::PI / 8.0).tan() + 0.002;
         let f = with_ramps(Ramps::exact(200.0), || fit(&[p(-1000.0, 0.0, 0.0, 0), p(0.0, 0.0, r, 0), p(leg * h, leg * h, r, 1), p(leg * h, leg * h + 1000.0, 0.0, 1)]));
-        let lims = limits(&f.pieces, &f.vert, false, 320.0 / 3.6);
+        let lims = limits(&f.pieces, &f.vert, TrackKind::HighSpeed.ramp_speed(false), 320.0 / 3.6);
         assert!(f.issues.is_empty() && lims.iter().any(|l| l.ramp && l.s1 - l.s0 < 0.01), "{lims:?}");
         assert!(ramp_stretches(&lims).is_empty());
     }

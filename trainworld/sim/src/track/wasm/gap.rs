@@ -11,7 +11,7 @@ use crate::track::compile::TrackId;
 use crate::track::complexes::ComplexesOnce;
 use crate::track::cross;
 use crate::track::net::{path_dir, path_edge, path_key, CycleInput, Reach, View};
-use crate::track::params::LEVEL_H;
+use crate::track::params::level_height;
 use crate::track::runs::{autofill_in, departing, exact_closed, PathHint, Runs};
 
 const REASON_GAP: f64 = 1.0;
@@ -734,7 +734,7 @@ impl TrackApi {
         let cands = net.grid.in_box([x - box_r, y - box_r, x + box_r, y + box_r])
             .unwrap_or_else(|| (0..net.edge_count() as u32).collect());
         let here = net.node_ports[node as usize].ends();
-        let max_dz = LEVEL_GAP * LEVEL_H;
+        let max_dz = LEVEL_GAP * level_height();
         let mut best_m = f64::INFINITY;
         let mut best_pt: Option<[f64; 2]> = None;
 

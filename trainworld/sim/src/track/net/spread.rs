@@ -1531,7 +1531,7 @@ impl Network {
                     let lf = self.edge_len[f as usize];
                     let z0 = *z0_cache.get_or_insert_with(|| geom::height_at(self.edge_vert(ep), s));
                     let zf = geom::height_at(self.edge_vert(f), sf);
-                    if (zf - z0).abs() >= LEVEL_H - 1e-6 { continue; }
+                    if (zf - z0).abs() >= level_height() - 1e-6 { continue; }
                     let (fx, fy, fth) = geom::pos_at(self.edge_pieces(f), sf);
                     let (fnx, fny) = (-fth.sin(), fth.cos());
                     let recs_f = self.edge_recs[f as usize].recs();
